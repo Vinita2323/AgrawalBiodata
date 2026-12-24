@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
   const title = payload.notification?.title || 'Agrawal Matrimony';
   self.registration.showNotification(title, {
     body: payload.notification?.body || '',
-    icon: '/favicon.svg',
+    icon: '/favicon.png',
     data: payload.data || {}
   });
 });

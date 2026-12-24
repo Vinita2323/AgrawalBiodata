@@ -130,7 +130,7 @@ export async function showForegroundNotification(payload) {
 
     await registration.showNotification(title, {
       body: payload?.notification?.body || payload?.data?.body || '',
-      icon: '/favicon.svg',
+      icon: '/favicon.png',
       // Collapses repeats of the same event instead of stacking duplicates.
       tag: payload?.data?.notificationId || undefined,
       data: payload?.data || {},
