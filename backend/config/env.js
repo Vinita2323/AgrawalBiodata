@@ -54,9 +54,14 @@ const env = {
   UPLOAD_DIR: process.env.UPLOAD_DIR || 'uploads',
   MAX_FILE_SIZE_MB: parseInt(process.env.MAX_FILE_SIZE_MB || '5', 10),
 
-  // SMS Gateway (provider: msg91 | twilio | fast2sms | none)
+  // SMS Gateway (provider: smsindiahub | msg91 | twilio | fast2sms | none)
   SMS_PROVIDER: (process.env.SMS_PROVIDER || 'none').toLowerCase(),
   SMS_SENDER_ID: process.env.SMS_SENDER_ID || 'AGRWLM',
+  SMSINDIAHUB_API_KEY: process.env.SMSINDIAHUB_API_KEY || '',
+  SMSINDIAHUB_ENTITY_ID: process.env.SMSINDIAHUB_ENTITY_ID || '',
+  SMSINDIAHUB_TEMPLATE_ID: process.env.SMSINDIAHUB_TEMPLATE_ID || '',
+  SMSINDIAHUB_APP_NAME: process.env.SMSINDIAHUB_APP_NAME || 'Agrawal Matrimony',
+  SMSINDIAHUB_TEMPLATE: process.env.SMSINDIAHUB_TEMPLATE || '',
   MSG91_AUTH_KEY: process.env.MSG91_AUTH_KEY || '',
   MSG91_TEMPLATE_ID: process.env.MSG91_TEMPLATE_ID || '',
   TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID || '',
@@ -107,7 +112,7 @@ if (env.NODE_ENV === 'production') {
     // deliberate demo login that keeps every other production protection.
     if (!env.DEMO_MODE) {
       throw new Error(
-        'Refusing to start in production: SMS_PROVIDER is not configured. OTP login cannot work without a real SMS gateway. Set SMS_PROVIDER to msg91, twilio, or fast2sms - or, if you are still pre-launch, set DEMO_MODE=true together with a private DEMO_OTP_CODE.'
+        'Refusing to start in production: SMS_PROVIDER is not configured. OTP login cannot work without a real SMS gateway. Set SMS_PROVIDER to smsindiahub, msg91, twilio, or fast2sms - or, if you are still pre-launch, set DEMO_MODE=true together with a private DEMO_OTP_CODE.'
       );
     }
 

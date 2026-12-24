@@ -1,7 +1,7 @@
 /**
  * SMS Notification Service (Pluggable Provider Interface)
  *
- * Supported providers (env SMS_PROVIDER): msg91 | twilio | fast2sms | none
+ * Supported providers (env SMS_PROVIDER): smsindiahub | msg91 | twilio | fast2sms | none
  * In non-production environments an unconfigured provider logs to the console
  * so local OTP flows keep working. In production an unconfigured or failing
  * provider is reported as a failure - it never fakes success, because a silent
@@ -51,7 +51,57 @@ async function postJson(url, body, headers = {}) {
   return payload;
 }
 
+/**
+ * Fills the DLT-registered OTP template. Operators drop any message that differs
+ * from the approved text, so SMSINDIAHUB_TEMPLATE must match it exactly, with
+ * {app} and {otp} where the variables are.
+ */
+function buildDltOtpMessage(otp) {
+  return env.SMSINDIAHUB_TEMPLATE.replace('{app}', env.SMSINDIAHUB_APP_NAME).replace('{otp}', otp);
+}
+
 const providers = {
+  /**
+   * SMS India Hub HTTP API. It answers HTTP 200 even for rejected requests
+   * ("Failed#Invalid Login..."), so only ErrorCode "000" counts as sent.
+   */
+  async smsindiahub(mobile, message) {
+    const required = ['SMSINDIAHUB_API_KEY', 'SMSINDIAHUB_ENTITY_ID', 'SMSINDIAHUB_TEMPLATE_ID', 'SMSINDIAHUB_TEMPLATE'];
+    const missing = required.filter((key) => !env[key]);
+    if (missing.length > 0) {
+      throw new Error(`${missing.join(', ')} not configured`);
+    }
+
+    const query = new URLSearchParams({
+      APIKey: env.SMSINDIAHUB_API_KEY,
+      msisdn: toE164(mobile).replace('+', ''),
+      sid: env.SMS_SENDER_ID,
+      msg: message,
+      fl: '0',
+      gwid: '2',
+      EntityId: env.SMSINDIAHUB_ENTITY_ID,
+      dlttemplateid: env.SMSINDIAHUB_TEMPLATE_ID
+    });
+
+    const response = await fetch(`https://cloud.smsindiahub.in/vendorsms/pushsms.aspx?${query}`, {
+      signal: AbortSignal.timeout(15000)
+    });
+    const text = await response.text();
+
+    let payload = null;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      // Plain-text failure response; reported below.
+    }
+
+    if (!response.ok || payload?.ErrorCode !== '000') {
+      throw new Error(`SMS India Hub rejected the request: ${payload?.ErrorMessage || text.slice(0, 200)}`);
+    }
+
+    return { messageId: payload.JobId || 'smsindiahub_accepted' };
+  },
+
   /**
    * MSG91 Flow API - https://docs.msg91.com
    */
@@ -176,7 +226,9 @@ class SmsService {
    * @returns {Promise<{ success: boolean, messageId?: string, error?: string }>}
    */
   async sendOtpSms(mobile, otp, validityMinutes = 5) {
-    const text = `Your Agrawal Matrimony verification code is: ${otp}. Valid for ${validityMinutes} minutes. Please do not share this OTP with anyone.`;
+    const text = env.SMS_PROVIDER === 'smsindiahub'
+      ? buildDltOtpMessage(otp)
+      : `Your Agrawal Matrimony verification code is: ${otp}. Valid for ${validityMinutes} minutes. Please do not share this OTP with anyone.`;
     return this.sendSms(mobile, text);
   }
 
